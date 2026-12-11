@@ -203,6 +203,26 @@
         </div>
       </div>
 
+      <!-- 頂部快速開始遊戲與戰鬥節奏選擇列 -->
+      <div class="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 bg-stone-950/95 border-b-2 border-amber-700/80 flex flex-col sm:flex-row items-center justify-between gap-2.5">
+        <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
+          <span class="text-xs sm:text-sm font-bold text-amber-300 shrink-0">戰鬥節奏：</span>
+          <div class="flex gap-1.5 sm:gap-2 flex-1 sm:flex-initial justify-end">
+            <label class="cursor-pointer flex items-center gap-1 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-amber-600/60 text-xs sm:text-sm">
+              <input type="radio" name="gameMode" value="normal" checked class="accent-amber-500">
+              <span>標準 (15分)</span>
+            </label>
+            <label class="cursor-pointer flex items-center gap-1 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-red-500/70 text-xs sm:text-sm text-red-200">
+              <input type="radio" name="gameMode" value="hurry" class="accent-red-500">
+              <span>⚡ 急速狂潮</span>
+            </label>
+          </div>
+        </div>
+        <button id="btnStartGame" class="vs-btn w-full sm:w-auto px-8 py-2.5 sm:py-3 rounded-xl font-black text-base sm:text-lg text-amber-100 tracking-wider cursor-pointer">
+          ⚔️ 進入瘋狂森林
+        </button>
+      </div>
+
       <!-- 分頁切換列 -->
       <div class="flex border-b border-amber-800/70 bg-stone-950/90 px-3 pt-2 gap-1.5">
         <button data-tab="tabChars" class="menu-tab px-4 py-2 rounded-t-lg font-bold text-sm bg-amber-800 text-white border-t-2 border-x-2 border-amber-500">
@@ -243,26 +263,6 @@
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5" id="grimoireGrid"></div>
         </div>
-      </div>
-
-      <!-- 底部固定開始遊戲與節奏選擇列（方便手機直接點擊） -->
-      <div class="shrink-0 px-3 sm:px-5 py-2.5 sm:py-3 bg-stone-950/95 border-t-2 border-amber-700/80 flex flex-col sm:flex-row items-center justify-between gap-2.5">
-        <div class="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
-          <span class="text-xs sm:text-sm font-bold text-amber-300 shrink-0">戰鬥節奏：</span>
-          <div class="flex gap-1.5 sm:gap-2 flex-1 sm:flex-initial justify-end">
-            <label class="cursor-pointer flex items-center gap-1 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-amber-600/60 text-xs sm:text-sm">
-              <input type="radio" name="gameMode" value="normal" checked class="accent-amber-500">
-              <span>標準 (15分)</span>
-            </label>
-            <label class="cursor-pointer flex items-center gap-1 bg-stone-900 px-2.5 py-1.5 rounded-lg border border-red-500/70 text-xs sm:text-sm text-red-200">
-              <input type="radio" name="gameMode" value="hurry" class="accent-red-500">
-              <span>⚡ 急速狂潮</span>
-            </label>
-          </div>
-        </div>
-        <button id="btnStartGame" class="vs-btn w-full sm:w-auto px-8 py-2.5 sm:py-3 rounded-xl font-black text-base sm:text-lg text-amber-100 tracking-wider cursor-pointer">
-          ⚔️ 進入瘋狂森林
-        </button>
       </div>
     </div>
   </div>
