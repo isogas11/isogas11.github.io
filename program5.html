@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>暗夜倖存者 - Vampire Survivors 經典復刻</title>
+  <title>暗夜倖存者 - Vampire Survivors 經典復刻 (魔關羽降臨版)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap');
@@ -109,6 +109,9 @@
             <span class="bg-black/60 text-amber-300 px-2 py-0.5 rounded border border-amber-700/50">
               🎯 自動鎖敵：<span id="hudTargetDist">搜尋中</span>
             </span>
+            <span id="hudGuanStacksBadge" class="hidden bg-purple-950/90 text-fuchsia-200 px-2 py-0.5 rounded border border-fuchsia-400">
+              🐉 武聖降魔：<span id="hudGuanStacks">0</span>/15層
+            </span>
             <span id="hudFrenzyBadge" class="hidden bg-orange-900/85 text-orange-200 px-2 py-0.5 rounded border border-orange-400 animate-pulse">
               🔥 狂暴圖騰 (<span id="hudFrenzySec">15</span>s)
             </span>
@@ -151,7 +154,7 @@
           <h1 class="font-gothic text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-200 via-amber-400 to-red-500">
             暗夜倖存者
           </h1>
-          <p class="text-[11px] sm:text-xs text-amber-200/80">VAMPIRE SURVIVORS · 360° 自動索敵 · 哥德探險復刻版</p>
+          <p class="text-[11px] sm:text-xs text-amber-200/80">VAMPIRE SURVIVORS · 360° 自動索敵 · 魔關羽武聖降臨版</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -174,7 +177,7 @@
         </div>
       </div>
 
-      <!-- 頂部快速開始遊戲與難度選擇列（手機無需拉動捲軸即可一鍵開戰） -->
+      <!-- 頂部快速開始遊戲與難度選擇列 -->
       <div class="px-4 sm:px-6 py-2.5 bg-stone-900/95 border-b-2 border-amber-800/80 flex flex-wrap items-center justify-between gap-2 shrink-0">
         <div class="flex items-center gap-2 text-xs sm:text-sm font-bold">
           <span class="text-amber-300">戰鬥節奏：</span>
@@ -338,7 +341,7 @@
 <script>
 /**
  * ============================================================================
- * 暗夜倖存者 (Vampire Survivors 經典復刻)
+ * 暗夜倖存者 (Vampire Survivors 經典復刻 · 魔關羽武聖降臨版)
  * 單頁完整版：Web Audio 哥德動態三段 BGM & 分層 SFX + 360° 自動索敵 + 多波次怪物 + 地圖探險聖壇
  * ============================================================================
  */
@@ -513,8 +516,19 @@ class RetroAudio {
     this.playTone(660, 'square', 0.055, 0.06, 880);
   }
 
-  playWeaponFire(weaponId) {
+  playWeaponFire(weaponId, isDragCrit = false) {
     switch (weaponId) {
+      case 'crescentGlaive':
+      case 'demonicDragonSlash':
+        if (!this.canPlaySfx('glaive', 65)) return;
+        // 重型大刀破空斬擊 + 魔龍低吼
+        this.playNoise(0.16, isDragCrit ? 0.14 : 0.1, 780, 'bandpass');
+        this.playTone(isDragCrit ? 150 : 185, 'sawtooth', 0.18, isDragCrit ? 0.12 : 0.09, 52);
+        this.playTone(weaponId === 'demonicDragonSlash' ? 110 : 130, 'triangle', 0.22, 0.08, 42, 0.03);
+        if (isDragCrit || weaponId === 'demonicDragonSlash') {
+          this.playTone(320, 'sawtooth', 0.14, 0.06, 85, 0.02);
+        }
+        break;
       case 'whip':
       case 'bloodyTear':
         if (!this.canPlaySfx('whip', 70)) return;
@@ -766,7 +780,53 @@ const audio = new RetroAudio();
 // ----------------------------------------------------------------------------
 // 2. 遊戲核心資料庫：角色、武器、超武進化、被動、永久強化、怪物與探險地標
 // ----------------------------------------------------------------------------
+function getCharacterAvatarHtml(charObj) {
+  if (charObj.id === 'guan_yu') {
+    return `
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-br from-purple-950 via-red-950 to-stone-950 border-2 border-fuchsia-400 shadow-[0_0_14px_rgba(217,70,239,0.65)] flex items-center justify-center shrink-0 overflow-hidden">
+        <svg viewBox="0 0 64 64" class="w-12 h-12">
+          <!-- 魔焰光環 -->
+          <circle cx="32" cy="34" r="24" fill="none" stroke="#c026d3" stroke-width="2" stroke-dasharray="4 3" />
+          <!-- 魔氣雙角 -->
+          <path d="M18 22 Q10 10 14 4 Q20 12 24 19 Z" fill="#a21caf" stroke="#f0abfc" stroke-width="1"/>
+          <path d="M46 22 Q54 10 50 4 Q44 12 40 19 Z" fill="#a21caf" stroke="#f0abfc" stroke-width="1"/>
+          <!-- 雙翎魔冠 -->
+          <path d="M22 18 L32 8 L42 18 Z" fill="#fbbf24"/>
+          <rect x="20" y="16" width="24" height="5" rx="2" fill="#991b1b" stroke="#fbbf24" stroke-width="1"/>
+          <!-- 赤面臉龐 -->
+          <path d="M21 21 H43 V35 Q43 44 32 46 Q21 44 21 35 Z" fill="#dc2626"/>
+          <!-- 臥蠶眉與金瞳丹鳳眼 -->
+          <path d="M23 26 L30 29" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M41 26 L34 29" stroke="#18181b" stroke-width="2.2" stroke-linecap="round"/>
+          <ellipse cx="26.5" cy="30" rx="2.5" ry="1.3" fill="#fde047"/>
+          <ellipse cx="37.5" cy="30" rx="2.5" ry="1.3" fill="#fde047"/>
+          <!-- 飄逸長髯 -->
+          <path d="M26 39 Q24 52 27 60 L32 56 L37 60 Q40 52 38 39 Z" fill="#1e1b4b"/>
+          <!-- 青龍偃月刀刃 -->
+          <path d="M52 58 L55 12" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M55 10 Q63 14 60 26 Q57 20 54 19 Z" fill="#e879f9" stroke="#fdf4ff" stroke-width="0.8"/>
+        </svg>
+      </div>
+    `;
+  }
+  return `
+    <div class="w-12 h-12 rounded-xl bg-stone-950/90 border border-amber-600/60 flex items-center justify-center text-3xl shrink-0">
+      ${charObj.icon}
+    </div>
+  `;
+}
+
 const CHARACTERS = [
+  {
+    id: 'guan_yu',
+    name: '魔關羽',
+    title: '煉獄武聖 · 鬼神降臨',
+    icon: '🐉',
+    color: '#c026d3',
+    weapon: 'crescentGlaive',
+    bonusDesc: '【武聖降魔】每擊殺 30 名敵人永久 +3% 傷害與 +2% 攻擊範圍（最高 15 層）',
+    stats: { maxHp: 145, moveSpeed: 175, might: 1.25, armor: 2, cooldown: 0.92, amount: 0, area: 1.2 }
+  },
   {
     id: 'antonio',
     name: '安東尼奧',
@@ -830,6 +890,17 @@ const CHARACTERS = [
 ];
 
 const WEAPON_DEFS = {
+  crescentGlaive: {
+    id: 'crescentGlaive', name: '青龍偃月刀', icon: '🐉', color: '#d946ef', isEvolved: false,
+    evoPassive: 'spinach', evoTo: 'demonicDragonSlash',
+    desc: '360° 鎖定最近敵人劈出巨大青紫魔焰月牙斬，第 3 刀必觸發「拖刀暴擊」（雙倍暴傷 + 猩紅衝擊波）！',
+    base: { damage: 34, cooldown: 1.15, amount: 1, area: 1.15, speed: 0, duration: 0.25, knockback: 135 }
+  },
+  demonicDragonSlash: {
+    id: 'demonicDragonSlash', name: '魔神·青龍滅世斬 (超武)', icon: '🔥', color: '#f43f5e', isEvolved: true,
+    desc: '【超武】揮斬同時釋放貫穿全場的魔龍劍氣波，並附帶魔血嗜魂（每次暴擊回復生命）！',
+    base: { damage: 72, cooldown: 0.85, amount: 2, area: 1.45, speed: 580, duration: 1.4, knockback: 165 }
+  },
   whip: {
     id: 'whip', name: '長鞭', icon: '🦯', color: '#f87171', isEvolved: false,
     evoPassive: 'hollowHeart', evoTo: 'bloodyTear',
@@ -921,7 +992,7 @@ const WEAPON_DEFS = {
 };
 
 const PASSIVE_DEFS = {
-  spinach: { id: 'spinach', name: '菠菜', icon: '🥬', maxLv: 5, desc: '每級提升 +12% 全武器基礎傷害。' },
+  spinach: { id: 'spinach', name: '菠菜', icon: '🥬', maxLv: 5, desc: '每級提升 +12% 全武器基礎傷害。（進化：青龍偃月刀）' },
   hollowHeart: { id: 'hollowHeart', name: '虛空之心', icon: '🖤', maxLv: 5, desc: '每級提升 +20% 最大生命值。（進化：長鞭）' },
   emptyTome: { id: 'emptyTome', name: '空白之書', icon: '📘', maxLv: 5, desc: '每級縮減 -8% 全武器冷卻時間。（進化：魔法杖）' },
   bracer: { id: 'bracer', name: '護腕', icon: '🧤', maxLv: 5, desc: '每級提升 +12% 投射物飛行速度。（進化：飛刀）' },
@@ -969,7 +1040,7 @@ const LANDMARK_TYPES = [
 // ----------------------------------------------------------------------------
 let saveData = {
   gold: 350,
-  selectedChar: 'antonio',
+  selectedChar: 'guan_yu',
   powerups: {},
   bestKills: 0,
   bestTime: 0
@@ -1038,6 +1109,7 @@ class GameEngine {
     this.floatingTexts = [];
     this.landmarks = [];
     this.torches = [];
+    this.afterimages = [];
 
     this.spawnTimer = 0;
     this.bossSpawnTimer = 45;
@@ -1047,6 +1119,11 @@ class GameEngine {
     this.screenShake = 0;
     this.redFlash = 0;
     this.runBlessings = {};
+
+    // 魔關羽專屬戰鬥狀態
+    this.guanStacks = 0;
+    this.guanSlashCombo = 0;
+    this.afterimageTimer = 0;
 
     // 輸入與虛擬搖桿
     this.keys = {};
@@ -1139,6 +1216,7 @@ class GameEngine {
     this.floatingTexts = [];
     this.landmarks = [];
     this.torches = [];
+    this.afterimages = [];
     this.weaponDamageLog = {};
     this.runBlessings = {};
 
@@ -1149,6 +1227,9 @@ class GameEngine {
     this.freezeTimer = 0;
     this.screenShake = 0;
     this.redFlash = 0;
+    this.guanStacks = 0;
+    this.guanSlashCombo = 0;
+    this.afterimageTimer = 0;
 
     const charDef = CHARACTERS.find(c => c.id === charId) || CHARACTERS[0];
     this.player = {
@@ -1189,7 +1270,6 @@ class GameEngine {
     this.recalculatePlayerStats();
     this.player.hp = this.player.maxHp;
 
-    // 初始在玩家周圍生成火把與首批可探索聖壇與敵人
     this.generateInitialWorld();
     this.updateHud();
     audio.setBgmScene('battle');
@@ -1206,12 +1286,10 @@ class GameEngine {
       });
     }
 
-    // 初始生成 3 個探險地標在玩家附近方向
     for (let i = 0; i < 3; i++) {
       this.spawnLandmark(380 + i * 240);
     }
 
-    // 初始生成第一波蝙蝠與骷髏
     for (let i = 0; i < 14; i++) {
       this.spawnEnemyByType(i % 3 === 0 ? 'skeleton' : 'bat');
     }
@@ -1229,6 +1307,9 @@ class GameEngine {
     };
 
     const charMightBonus = p.charId === 'antonio' ? Math.min(0.5, Math.floor(p.level / 10) * 0.1) : 0;
+    const guanMightBonus = p.charId === 'guan_yu' ? this.guanStacks * 0.03 : 0;
+    const guanAreaBonus = p.charId === 'guan_yu' ? this.guanStacks * 0.02 : 0;
+
     const frenzyMight = this.frenzyTimer > 0 ? 0.45 : 0;
     const frenzyCd = this.frenzyTimer > 0 ? 0.70 : 1.0;
 
@@ -1238,14 +1319,14 @@ class GameEngine {
       p.hp = Math.min(p.maxHp, p.hp + (p.maxHp - oldMaxHp));
     }
 
-    p.might = (b.might || 1) * (1 + (pu.might || 0) * 0.06 + passiveLv('spinach') * 0.12 + charMightBonus + (this.runBlessings.might || 0) + frenzyMight);
+    p.might = (b.might || 1) * (1 + (pu.might || 0) * 0.06 + passiveLv('spinach') * 0.12 + charMightBonus + guanMightBonus + (this.runBlessings.might || 0) + frenzyMight);
     p.armor = (b.armor || 0) + (pu.armor || 0) + passiveLv('armor');
     p.moveSpeed = (b.moveSpeed || 165) * (1 + (pu.moveSpeed || 0) * 0.06 + passiveLv('wings') * 0.10 + (this.runBlessings.moveSpeed || 0));
 
     const rawCd = (b.cooldown || 1) * (1 - (pu.cooldown || 0) * 0.04) * (1 - passiveLv('emptyTome') * 0.08) * (1 - (this.runBlessings.cooldown || 0)) * frenzyCd;
     p.cooldownMult = Math.max(0.25, rawCd);
 
-    p.areaMult = (b.area || 1) * (1 + passiveLv('spellbinder') * 0.05 + (this.runBlessings.area || 0));
+    p.areaMult = (b.area || 1) * (1 + passiveLv('spellbinder') * 0.05 + guanAreaBonus + (this.runBlessings.area || 0));
     p.speedMult = 1 + passiveLv('bracer') * 0.12;
     p.durationMult = (b.area || 1) * (1 + passiveLv('spellbinder') * 0.12);
     p.amountBonus = (b.amount || 0) + (pu.amount || 0) + passiveLv('duplicator');
@@ -1430,7 +1511,9 @@ class GameEngine {
     }
 
     const moveLen = Math.hypot(mx, my);
+    let isMoving = false;
     if (moveLen > 0.05) {
+      isMoving = true;
       const norm = moveLen > 1 ? 1 / moveLen : 1;
       const vx = mx * norm;
       const vy = my * norm;
@@ -1438,6 +1521,34 @@ class GameEngine {
       p.y += vy * p.moveSpeed * dt;
       p.facingX = vx;
       p.facingY = vy;
+    }
+
+    // 魔關羽移動殘影拖尾與黑焰粒子
+    if (p.charId === 'guan_yu') {
+      this.afterimageTimer -= dt;
+      if (isMoving && this.afterimageTimer <= 0) {
+        this.afterimageTimer = 0.065;
+        this.afterimages.push({
+          x: p.x,
+          y: p.y,
+          radius: p.radius,
+          life: 0.28,
+          maxLife: 0.28
+        });
+      }
+      if (Math.random() < dt * 16) {
+        const a = Math.random() * Math.PI * 2;
+        this.particles.push({
+          x: p.x + Math.cos(a) * 14,
+          y: p.y + Math.sin(a) * 14,
+          vx: (Math.random() - 0.5) * 28,
+          vy: -25 - Math.random() * 35,
+          color: Math.random() < 0.5 ? '#c026d3' : '#ef4444',
+          size: 3.2,
+          life: 0.35,
+          maxLife: 0.35
+        });
+      }
     }
 
     // 2) 波次怪物與菁英首領生成
@@ -1531,6 +1642,92 @@ class GameEngine {
     const nearest = this.getNearestEnemies(920);
     const defaultAngle = Math.atan2(p.facingY || 0, p.facingX || 1);
 
+    // 0. 青龍偃月刀 / 魔神·青龍滅世斬（360度鎖定最近敵人 + 第3刀拖刀暴擊 + 貫穿魔龍劍氣波）
+    if (weaponId === 'crescentGlaive' || weaponId === 'demonicDragonSlash') {
+      this.guanSlashCombo = (this.guanSlashCombo + 1) % 3;
+      const isDragCrit = this.guanSlashCombo === 0;
+      audio.playWeaponFire(weaponId, isDragCrit);
+
+      const range = (weaponId === 'demonicDragonSlash' ? 195 : 165) * stats.area;
+      const halfThick = (weaponId === 'demonicDragonSlash' ? 54 : 44) * stats.area;
+
+      for (let k = 0; k < stats.amount; k++) {
+        let angle = defaultAngle + k * 0.55;
+        if (nearest.length > 0) {
+          const target = nearest[k % nearest.length];
+          angle = Math.atan2(target.y - p.y, target.x - p.x);
+        }
+
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+
+        this.zones.push({
+          type: 'glaiveSlash',
+          weaponId,
+          isDragCrit,
+          x: p.x,
+          y: p.y,
+          angle,
+          range,
+          thickness: halfThick * 2,
+          life: 0.24,
+          maxLife: 0.24
+        });
+
+        // 拖刀暴擊附加猩紅衝擊波環
+        if (isDragCrit) {
+          this.screenShake = Math.max(this.screenShake, 6);
+          this.zones.push({
+            type: 'crimsonShockwave',
+            x: p.x + cosA * 38,
+            y: p.y + sinA * 38,
+            radius: 78 * stats.area,
+            life: 0.24,
+            maxLife: 0.24
+          });
+        }
+
+        // 近身扇形斬擊判定
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          const dx = e.x - p.x;
+          const dy = e.y - p.y;
+          const forward = dx * cosA + dy * sinA;
+          const lateral = Math.abs(-dx * sinA + dy * cosA);
+          if (forward >= -18 && forward <= range + e.radius && lateral <= halfThick + e.radius) {
+            const isCrit = isDragCrit || (weaponId === 'demonicDragonSlash' && Math.random() < 0.35);
+            const dmg = stats.damage * (isDragCrit ? 2.0 : (isCrit ? 1.65 : 1.0));
+            this.damageEnemy(e, dmg, isCrit, weaponId, stats.knockback * (isDragCrit ? 1.45 : 1), angle);
+            if (isCrit && weaponId === 'demonicDragonSlash' && p.hp < p.maxHp) {
+              p.hp = Math.min(p.maxHp, p.hp + 2.5);
+            }
+          }
+        }
+
+        // 超武「魔神·青龍滅世斬」釋放貫穿全場的魔龍劍氣波
+        if (weaponId === 'demonicDragonSlash') {
+          this.projectiles.push({
+            type: 'dragonWave',
+            weaponId,
+            x: p.x + cosA * 24,
+            y: p.y + sinA * 24,
+            vx: cosA * stats.speed,
+            vy: sinA * stats.speed,
+            angle,
+            radius: 36 * stats.area,
+            damage: stats.damage * 1.15,
+            pierce: 999,
+            hitCooldowns: new Map(),
+            life: stats.duration,
+            color: '#f43f5e',
+            knockback: stats.knockback,
+            lifestealOnCrit: true
+          });
+        }
+      }
+      return;
+    }
+
     audio.playWeaponFire(weaponId);
 
     // 1. 鞭子 / 血淚：360度朝最近敵人精準揮擊（多發依序鎖定第 1、2、3... 近目標）
@@ -1548,7 +1745,6 @@ class GameEngine {
         const cosA = Math.cos(angle);
         const sinA = Math.sin(angle);
 
-        // 視覺揮擊弧光特效
         this.zones.push({
           type: 'whipSlash',
           weaponId,
@@ -1561,7 +1757,6 @@ class GameEngine {
           maxLife: 0.2
         });
 
-        // 360度旋轉矩形 (OBB) 命中判定
         for (let i = this.enemies.length - 1; i >= 0; i--) {
           const e = this.enemies[i];
           const dx = e.x - p.x;
@@ -1639,7 +1834,6 @@ class GameEngine {
 
     // 4. 國王聖經 / 邪惡晚禱：環繞結界
     if (weaponId === 'bible' || weaponId === 'unholyVespers') {
-      // 清除舊的環繞聖經重新生成滿編隊列
       this.projectiles = this.projectiles.filter(pr => pr.type !== 'bible');
       const orbitR = 96 * stats.area;
       for (let k = 0; k < stats.amount; k++) {
@@ -1813,6 +2007,29 @@ class GameEngine {
         continue;
       }
 
+      // 魔神·青龍滅世斬劍氣波（貫穿全場）
+      if (pr.type === 'dragonWave') {
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        for (let j = this.enemies.length - 1; j >= 0; j--) {
+          const e = this.enemies[j];
+          const cd = pr.hitCooldowns.get(e) || 0;
+          if (cd > 0) {
+            pr.hitCooldowns.set(e, cd - dt);
+            continue;
+          }
+          if (Math.hypot(e.x - pr.x, e.y - pr.y) <= pr.radius + e.radius) {
+            pr.hitCooldowns.set(e, 0.24);
+            const isCrit = Math.random() < 0.4;
+            this.damageEnemy(e, pr.damage * (isCrit ? 1.75 : 1), isCrit, pr.weaponId, pr.knockback, pr.angle);
+            if (isCrit && pr.lifestealOnCrit && p.hp < p.maxHp) {
+              p.hp = Math.min(p.maxHp, p.hp + 2);
+            }
+          }
+        }
+        continue;
+      }
+
       // 追蹤飛彈微調方向
       if (pr.type === 'bolt' && pr.homingTarget && pr.homingTarget.hp > 0) {
         const desired = Math.atan2(pr.homingTarget.y - pr.y, pr.homingTarget.x - pr.x);
@@ -1914,6 +2131,14 @@ class GameEngine {
         }
       }
     }
+
+    // 魔關羽殘影更新
+    for (let i = this.afterimages.length - 1; i >= 0; i--) {
+      this.afterimages[i].life -= dt;
+      if (this.afterimages[i].life <= 0) {
+        this.afterimages.splice(i, 1);
+      }
+    }
   }
 
   damageEnemy(e, amount, isCrit = false, weaponId = null, knockback = 0, kbAngle = 0) {
@@ -1931,7 +2156,7 @@ class GameEngine {
     this.spawnFloatingText(
       e.x + (Math.random() - 0.5) * 14,
       e.y - e.radius,
-      Math.round(amount).toString(),
+      isCrit ? `💥${Math.round(amount)}` : Math.round(amount).toString(),
       isCrit ? '#fde047' : '#ffffff',
       isCrit ? 16 : 12
     );
@@ -1948,6 +2173,18 @@ class GameEngine {
   onEnemyKilled(e) {
     this.kills++;
     audio.playEnemyDeath(e.isElite);
+
+    // 魔關羽被動天賦「武聖降魔」：每擊殺 30 名敵人疊加 1 層（最高 15 層）
+    if (this.player && this.player.charId === 'guan_yu' && this.guanStacks < 15) {
+      const nextStacks = Math.min(15, Math.floor(this.kills / 30));
+      if (nextStacks > this.guanStacks) {
+        this.guanStacks = nextStacks;
+        this.recalculatePlayerStats();
+        audio.playLandmark('frenzy');
+        this.spawnFloatingText(this.player.x, this.player.y - 34, `🐉 武聖降魔 Lv.${this.guanStacks}！`, '#e879f9', 18);
+        showToast(`🐉 武聖降魔疊加至 ${this.guanStacks} 層（+${this.guanStacks * 3}% 傷害 / +${this.guanStacks * 2}% 範圍）`);
+      }
+    }
 
     const pCount = e.isElite ? 22 : 6;
     for (let i = 0; i < pCount; i++) {
@@ -2069,7 +2306,6 @@ class GameEngine {
         e.y += moveVy * dt;
       }
 
-      // 輕微推擠分離
       if (i > 0) {
         const other = this.enemies[i - 1];
         const sdx = e.x - other.x;
@@ -2084,7 +2320,6 @@ class GameEngine {
         }
       }
 
-      // 與玩家碰撞
       const hitDist = e.radius + p.radius - 3;
       if (dist <= hitDist && e.hurtCooldown <= 0) {
         e.hurtCooldown = 0.45;
@@ -2375,7 +2610,6 @@ class GameEngine {
 
     const pool = [];
 
-    // 1. 已有武器升級
     this.weapons.forEach(w => {
       const def = WEAPON_DEFS[w.id];
       if (!def.isEvolved && w.level < 8) {
@@ -2391,7 +2625,6 @@ class GameEngine {
       }
     });
 
-    // 2. 已有被動升級
     this.passives.forEach(pa => {
       const def = PASSIVE_DEFS[pa.id];
       if (pa.level < def.maxLv) {
@@ -2407,7 +2640,6 @@ class GameEngine {
       }
     });
 
-    // 3. 新武器（若欄位未滿 6）
     if (this.weapons.length < 6) {
       Object.values(WEAPON_DEFS).forEach(def => {
         if (!def.isEvolved && !this.weapons.some(w => w.id === def.id)) {
@@ -2424,7 +2656,6 @@ class GameEngine {
       });
     }
 
-    // 4. 新被動（若欄位未滿 6）
     if (this.passives.length < 6) {
       Object.values(PASSIVE_DEFS).forEach(def => {
         if (!this.passives.some(pa => pa.id === def.id)) {
@@ -2441,7 +2672,6 @@ class GameEngine {
       });
     }
 
-    // 隨機抽取最多 4 項
     pool.sort(() => Math.random() - 0.5);
     const choices = pool.slice(0, 4);
 
@@ -2491,7 +2721,6 @@ class GameEngine {
 
     const rewards = [];
 
-    // 優先檢查可進化的滿級武器（Lv.8 + 對應被動）
     for (let i = 0; i < this.weapons.length; i++) {
       const w = this.weapons[i];
       const def = WEAPON_DEFS[w.id];
@@ -2513,7 +2742,6 @@ class GameEngine {
       }
     }
 
-    // 補滿剩餘抽數（隨機升級武器或被動，或發放金幣）
     while (rewards.length < tier) {
       const upgradableWeapons = this.weapons.filter(w => !WEAPON_DEFS[w.id].isEvolved && w.level < 8);
       const upgradablePassives = this.passives.filter(pa => pa.level < PASSIVE_DEFS[pa.id].maxLv);
@@ -2656,6 +2884,14 @@ class GameEngine {
     const wave = this.getCurrentWaveConfig();
     document.getElementById('hudWaveLabel').textContent = `第 ${wave.wave} 波 · ${wave.title}`;
 
+    const guanBadge = document.getElementById('hudGuanStacksBadge');
+    if (p.charId === 'guan_yu') {
+      guanBadge.classList.remove('hidden');
+      document.getElementById('hudGuanStacks').textContent = this.guanStacks;
+    } else {
+      guanBadge.classList.add('hidden');
+    }
+
     const frenzyBadge = document.getElementById('hudFrenzyBadge');
     if (this.frenzyTimer > 0) {
       frenzyBadge.classList.remove('hidden');
@@ -2669,7 +2905,6 @@ class GameEngine {
       ? `${Math.round(Math.hypot(nearest[0].x - p.x, nearest[0].y - p.y))}m`
       : '搜尋中';
 
-    // 武器與被動圖示列
     const wBox = document.getElementById('hudWeapons');
     wBox.innerHTML = this.weapons.map(w => {
       const def = WEAPON_DEFS[w.id];
@@ -2690,8 +2925,123 @@ class GameEngine {
   }
 
   // --------------------------------------------------------------------------
-  // Canvas 2D 哥德森林世界、地標導航與戰鬥畫面渲染
+  // Canvas 2D 哥德森林世界、魔關羽武聖演出、地標導航與戰鬥渲染
   // --------------------------------------------------------------------------
+  drawGuanYuOnCanvas(ctx, p) {
+    // 1) 腳下常駐旋轉的暗紫紅八卦魔陣
+    ctx.save();
+    ctx.translate(p.x, p.y + 8);
+    ctx.rotate(this.elapsedTime * 1.45);
+    ctx.strokeStyle = 'rgba(217, 70, 239, 0.52)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 28, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(239, 68, 68, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(-18, -18, 36, 36);
+    ctx.restore();
+
+    // 2) 移動殘影拖尾
+    for (let i = 0; i < this.afterimages.length; i++) {
+      const af = this.afterimages[i];
+      const a = Math.max(0, (af.life / af.maxLife) * 0.36);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#9333ea';
+      ctx.beginPath();
+      ctx.arc(af.x, af.y, af.radius * 0.92, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3) 魔化武聖本體（深紅魔袍、暗金肩甲、雙翎魔冠、魔氣雙角與青龍偃月刀）
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const dirSign = p.facingX < -0.05 ? -1 : 1;
+    ctx.scale(dirSign, 1);
+
+    if (p.invulnTimer > 0 && Math.floor(this.elapsedTime * 20) % 2 === 0) {
+      ctx.globalAlpha = 0.65;
+    }
+
+    // 深紅魔袍
+    ctx.fillStyle = '#7f1d1d';
+    ctx.beginPath();
+    ctx.arc(0, 2, p.radius + 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // 暗金肩甲
+    ctx.fillStyle = '#d97706';
+    ctx.fillRect(-14, -4, 28, 8);
+
+    // 魔氣雙角
+    ctx.fillStyle = '#c026d3';
+    ctx.beginPath();
+    ctx.moveTo(-7, -11);
+    ctx.lineTo(-14, -23);
+    ctx.lineTo(-3, -14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(7, -11);
+    ctx.lineTo(14, -23);
+    ctx.lineTo(3, -14);
+    ctx.closePath();
+    ctx.fill();
+
+    // 雙翎魔冠
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath();
+    ctx.moveTo(-9, -11);
+    ctx.lineTo(0, -21);
+    ctx.lineTo(9, -11);
+    ctx.closePath();
+    ctx.fill();
+
+    // 赤面丹鳳眼
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(0, -3, 9, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fde047';
+    ctx.fillRect(-5, -5, 4, 2.5);
+    ctx.fillRect(1, -5, 4, 2.5);
+
+    // 長髯
+    ctx.fillStyle = '#1e1b4b';
+    ctx.fillRect(-4, 4, 8, 12);
+
+    // 發光的魔化青龍偃月刀
+    const swingTilt = Math.sin(this.elapsedTime * 7) * 0.14;
+    ctx.save();
+    ctx.translate(14, 2);
+    ctx.rotate(swingTilt);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 12);
+    ctx.lineTo(2, -24);
+    ctx.stroke();
+
+    ctx.fillStyle = '#e879f9';
+    ctx.beginPath();
+    ctx.moveTo(2, -24);
+    ctx.quadraticCurveTo(18, -22, 13, -8);
+    ctx.quadraticCurveTo(10, -17, 2, -17);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
+  }
+
   render() {
     this.resize();
     const ctx = this.ctx;
@@ -2795,12 +3145,37 @@ class GameEngine {
       ctx.fillText(lm.name, lm.x, lm.y + lm.radius + 14);
     }
 
-    // 4. 地面燃燒領域與鞭擊弧光
+    // 4. 地面燃燒領域、偃月斬擊與特效
     for (let i = 0; i < this.zones.length; i++) {
       const z = this.zones[i];
       const alpha = Math.max(0.15, z.life / z.maxLife);
 
-      if (z.type === 'whipSlash') {
+      if (z.type === 'glaiveSlash') {
+        ctx.save();
+        ctx.translate(z.x, z.y);
+        ctx.rotate(z.angle);
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = z.isDragCrit ? '#f43f5e' : (z.weaponId === 'demonicDragonSlash' ? '#e879f9' : '#c084fc');
+        ctx.beginPath();
+        ctx.ellipse(z.range * 0.54, 0, z.range * 0.56, z.thickness * 0.48, 0, -Math.PI * 0.48, Math.PI * 0.48);
+        ctx.fill();
+
+        ctx.strokeStyle = z.isDragCrit ? '#fde047' : '#f5d0fe';
+        ctx.lineWidth = z.isDragCrit ? 4 : 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, z.range * 0.92, -Math.PI * 0.42, Math.PI * 0.42);
+        ctx.stroke();
+        ctx.restore();
+      } else if (z.type === 'crimsonShockwave') {
+        ctx.save();
+        ctx.globalAlpha = alpha * 0.75;
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(z.x, z.y, z.radius * (1.25 - alpha * 0.25), 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else if (z.type === 'whipSlash') {
         ctx.save();
         ctx.translate(z.x, z.y);
         ctx.rotate(z.angle);
@@ -2895,7 +3270,6 @@ class GameEngine {
       ctx.save();
       ctx.translate(e.x, e.y);
 
-      // 腳底陰影
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath();
       ctx.ellipse(0, e.radius * 0.85, e.radius * 0.85, e.radius * 0.35, 0, 0, Math.PI * 2);
@@ -2938,12 +3312,10 @@ class GameEngine {
         ctx.fill();
       }
 
-      // 雙眼
       ctx.fillStyle = '#ef4444';
       ctx.fillRect(-4, -3, 3, 3);
       ctx.fillRect(2, -3, 3, 3);
 
-      // 菁英/首領血條
       if (e.isElite) {
         const bw = e.radius * 2.2;
         ctx.fillStyle = '#111';
@@ -2959,17 +3331,33 @@ class GameEngine {
     for (let i = 0; i < this.projectiles.length; i++) {
       const pr = this.projectiles[i];
       ctx.save();
-      ctx.fillStyle = pr.color;
-      if (pr.type === 'knife') {
+      if (pr.type === 'dragonWave') {
+        ctx.translate(pr.x, pr.y);
+        ctx.rotate(pr.angle || 0);
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(0, 0, pr.radius, -Math.PI * 0.45, Math.PI * 0.45);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(-6, 0, pr.radius * 0.78, -Math.PI * 0.4, Math.PI * 0.4);
+        ctx.stroke();
+      } else if (pr.type === 'knife') {
+        ctx.fillStyle = pr.color;
         ctx.translate(pr.x, pr.y);
         ctx.rotate(pr.angle || 0);
         ctx.fillRect(-10, -2.5, 20, 5);
       } else if (pr.type === 'bible') {
+        ctx.fillStyle = pr.color;
         ctx.fillRect(pr.x - 9, pr.y - 11, 18, 22);
         ctx.strokeStyle = '#fff';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(pr.x - 9, pr.y - 11, 18, 22);
       } else {
+        ctx.fillStyle = pr.color;
         ctx.beginPath();
         ctx.arc(pr.x, pr.y, pr.radius, 0, Math.PI * 2);
         ctx.fill();
@@ -2979,45 +3367,76 @@ class GameEngine {
 
     // 9. 玩家角色與血條
     const p = this.player;
-    ctx.save();
-    ctx.translate(p.x, p.y);
+    if (p.charId === 'guan_yu') {
+      this.drawGuanYuOnCanvas(ctx, p);
+    } else {
+      ctx.save();
+      ctx.translate(p.x, p.y);
 
-    // 大蒜常駐光環外圈提示
-    const garlicW = this.weapons.find(w => w.id === 'garlic' || w.id === 'soulEater');
-    if (garlicW) {
-      const gStats = this.getWeaponComputedStats(garlicW);
-      ctx.strokeStyle = garlicW.id === 'soulEater' ? 'rgba(192, 132, 252, 0.35)' : 'rgba(243, 244, 246, 0.25)';
-      ctx.lineWidth = 2;
+      const garlicW = this.weapons.find(w => w.id === 'garlic' || w.id === 'soulEater');
+      if (garlicW) {
+        const gStats = this.getWeaponComputedStats(garlicW);
+        ctx.strokeStyle = garlicW.id === 'soulEater' ? 'rgba(192, 132, 252, 0.35)' : 'rgba(243, 244, 246, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 86 * gStats.area, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = p.invulnTimer > 0 && Math.floor(this.elapsedTime * 20) % 2 === 0 ? '#ffffff' : p.color;
       ctx.beginPath();
-      ctx.arc(0, 0, 86 * gStats.area, 0, Math.PI * 2);
+      ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
       ctx.stroke();
+
+      ctx.font = '18px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(p.icon, 0, 0);
+      ctx.restore();
     }
 
-    // 角色主體
-    ctx.fillStyle = p.invulnTimer > 0 && Math.floor(this.elapsedTime * 20) % 2 === 0 ? '#ffffff' : p.color;
-    ctx.beginPath();
-    ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.font = '18px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(p.icon, 0, 0);
-
-    // 腳下血條
-    const hpW = 36;
+    // 角色腳下血條
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    const hpW = 38;
     ctx.fillStyle = '#09090b';
-    ctx.fillRect(-hpW * 0.5, p.radius + 7, hpW, 5);
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-hpW * 0.5, p.radius + 7, hpW * Math.max(0, p.hp / p.maxHp), 5);
-
-    ctx.restore();
+    ctx.fillRect(-hpW * 0.5, p.radius + 9, hpW, 5);
+    ctx.fillStyle = p.charId === 'guan_yu' ? '#e879f9' : '#ef4444';
+    ctx.fillRect(-hpW * 0.5, p.radius + 9, hpW * Math.max(0, p.hp / p.maxHp), 5);
     ctx.restore();
 
-    // 10. 螢幕邊緣探險地標方向指示箭頭
+    // 10. 粒子與浮動傷害數字
+    for (let i = 0; i < this.particles.length; i++) {
+      const pt = this.particles[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    for (let i = 0; i < this.floatingTexts.length; i++) {
+      const ft = this.floatingTexts[i];
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = `900 ${ft.size}px "Noto Sans TC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+
+    // 11. 螢幕邊緣探險地標方向指示箭頭
     for (let i = 0; i < this.landmarks.length; i++) {
       const lm = this.landmarks[i];
       const sx = w * 0.5 + (lm.x - camX);
@@ -3044,7 +3463,7 @@ class GameEngine {
       }
     }
 
-    // 11. 觸控虛擬搖桿視覺
+    // 12. 觸控虛擬搖桿視覺
     if (this.joystick.active) {
       ctx.save();
       ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
@@ -3060,7 +3479,7 @@ class GameEngine {
       ctx.restore();
     }
 
-    // 12. 畫面暗角與受擊紅閃
+    // 13. 畫面暗角與受擊紅閃
     if (this.redFlash > 0) {
       ctx.fillStyle = `rgba(220, 38, 38, ${this.redFlash * 0.45})`;
       ctx.fillRect(0, 0, w, h);
@@ -3077,25 +3496,29 @@ let lastFrameTime = 0;
 function renderMainMenu() {
   document.getElementById('menuTotalGold').textContent = Math.floor(saveData.gold).toLocaleString();
 
-  // 1. 角色列表
   const charBox = document.getElementById('tabChars');
   charBox.innerHTML = '';
   CHARACTERS.forEach(c => {
     const selected = saveData.selectedChar === c.id;
     const wDef = WEAPON_DEFS[c.weapon];
+    const isGuan = c.id === 'guan_yu';
     const card = document.createElement('div');
-    card.className = `p-3.5 rounded-xl border-2 cursor-pointer transition ${selected ? 'bg-amber-950/85 border-amber-400 shadow-lg' : 'bg-stone-900/85 border-stone-700 hover:border-amber-600/60'}`;
+    card.className = `p-3.5 rounded-xl border-2 cursor-pointer transition ${
+      selected
+        ? (isGuan ? 'bg-gradient-to-br from-purple-950/95 via-red-950/90 to-stone-950 border-fuchsia-400 shadow-lg' : 'bg-amber-950/85 border-amber-400 shadow-lg')
+        : (isGuan ? 'bg-stone-900/90 border-fuchsia-800/60 hover:border-fuchsia-400' : 'bg-stone-900/85 border-stone-700 hover:border-amber-600/60')
+    }`;
     card.innerHTML = `
       <div class="flex items-center gap-3">
-        <div class="text-4xl">${c.icon}</div>
-        <div>
-          <div class="font-black text-amber-200 text-base">${c.name}</div>
-          <div class="text-xs text-amber-400/90">${c.title}</div>
+        ${getCharacterAvatarHtml(c)}
+        <div class="min-w-0">
+          <div class="font-black ${isGuan ? 'text-fuchsia-200' : 'text-amber-200'} text-base truncate">${c.name}</div>
+          <div class="text-xs ${isGuan ? 'text-amber-300' : 'text-amber-400/90'} truncate">${c.title}</div>
         </div>
       </div>
       <div class="mt-2.5 pt-2 border-t border-stone-700/80 text-xs space-y-1">
         <div class="text-cyan-300 font-bold">初始武器：${wDef.icon} ${wDef.name}</div>
-        <div class="text-gray-300">${c.bonusDesc}</div>
+        <div class="text-gray-300 leading-relaxed">${c.bonusDesc}</div>
       </div>
     `;
     card.onclick = () => {
@@ -3107,7 +3530,6 @@ function renderMainMenu() {
     charBox.appendChild(card);
   });
 
-  // 2. 永久強化商店
   const puBox = document.getElementById('powerupsGrid');
   puBox.innerHTML = '';
   POWERUP_DEFS.forEach(pu => {
@@ -3146,7 +3568,6 @@ function renderMainMenu() {
     puBox.appendChild(card);
   });
 
-  // 3. 超武進化與探險地標圖鑑
   const evoBox = document.getElementById('evoGuideGrid');
   evoBox.innerHTML = '';
   Object.values(WEAPON_DEFS).filter(w => !w.isEvolved && w.evoTo).forEach(w => {
@@ -3194,7 +3615,6 @@ window.onload = function () {
   game = new GameEngine(canvas);
   renderMainMenu();
 
-  // 首次點擊、觸控或按鍵時自動解鎖 Web Audio API 並啟動哥德 BGM
   const unlockAudioOnFirstGesture = () => {
     const ready = audio.init();
     if (ready && audio.bgmEnabled && !audio.isPlayingBgm) {
@@ -3210,7 +3630,6 @@ window.onload = function () {
   window.addEventListener('touchstart', unlockAudioOnFirstGesture, { passive: true });
   window.addEventListener('keydown', unlockAudioOnFirstGesture);
 
-  // 主選單分頁切換
   document.querySelectorAll('.menu-tab').forEach(tab => {
     tab.onclick = () => {
       audio.playButtonClick();
@@ -3223,7 +3642,6 @@ window.onload = function () {
     };
   });
 
-  // 退還強化金幣
   document.getElementById('btnRefundPowerups').onclick = () => {
     let refund = 0;
     POWERUP_DEFS.forEach(pu => {
@@ -3240,7 +3658,6 @@ window.onload = function () {
     showToast(`♻️ 已重置全部強化並退還 ${refund.toLocaleString()} 金幣！`);
   };
 
-  // BGM 與 音效獨立開關與音量滑桿同步
   const syncAudioControls = () => {
     const bgmLabel = audio.bgmEnabled ? '🎵 音樂: 開' : '🔇 音樂: 關';
     const sfxLabel = audio.sfxEnabled ? '🔊 音效: 開' : '🔇 音效: 關';
@@ -3285,7 +3702,6 @@ window.onload = function () {
     };
   });
 
-  // 開始戰鬥
   document.getElementById('btnStartGame').onclick = () => {
     audio.init();
     audio.playButtonClick();
@@ -3297,7 +3713,6 @@ window.onload = function () {
     game.startNewRun(saveData.selectedChar, mode);
   };
 
-  // 暫停、繼續、結束結算與返回大廳
   document.getElementById('btnPause').onclick = () => { audio.playButtonClick(); game.pauseGame(); };
   document.getElementById('btnResumeGame').onclick = () => { audio.playButtonClick(); game.resumeGame(); };
   document.getElementById('btnQuitRun').onclick = () => { audio.playButtonClick(); game.endGame(false); };
